@@ -1,3 +1,4 @@
+
 name: Build Mr Zaban APK
 
 on:
@@ -21,21 +22,34 @@ jobs:
           java-version: '17'
 
       - name: Setup Android
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Extract ZIP
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP file not found!"
+            exit 1
+          fi
           unzip "$ZIP_FILE" -d extracted
 
       - name: Build APK
         run: |
           GRADLEW=$(find extracted -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "gradlew not found!"
+            exit 1
+          fi
           PROJECT_DIR=$(dirname "$GRADLEW")
           chmod +x "$GRADLEW"
           cd "$PROJECT_DIR"
           ./gradlew assembleDebug
-          find app/build/outputs/apk/debug -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/Mr-Zaban.apk" \;
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "APK not found!"
+            exit 1
+          fi
+          cp "$APK" "$GITHUB_WORKSPACE/Mr-Zaban.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
