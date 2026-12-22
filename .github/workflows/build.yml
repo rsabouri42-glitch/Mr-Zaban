@@ -23,13 +23,22 @@ jobs:
       - name: Setup Android
         uses: android-actions/setup-android@v3
 
+      - name: Extract ZIP
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          unzip "$ZIP_FILE" -d extracted
+
       - name: Build APK
         run: |
-          chmod +x gradlew
+          GRADLEW=$(find extracted -name gradlew -type f | head -n 1)
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          chmod +x "$GRADLEW"
+          cd "$PROJECT_DIR"
           ./gradlew assembleDebug
+          find app/build/outputs/apk/debug -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/Mr-Zaban.apk" \;
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Mr-Zaban-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: Mr-Zaban.apk
